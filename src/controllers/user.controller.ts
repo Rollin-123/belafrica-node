@@ -9,6 +9,47 @@ import { Request, Response } from 'express';
 import { getSupabaseService } from '../services/supabase.factory';
 
 export class UserController {
+  // 🔐 E2E : publier la clé publique de son appareil
+  async putPublicKey(req: Request, res: Response) {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: 'Non autorisé' });
+      }
+
+      const publicKey = (req.body?.publicKey || '').trim();
+      if (!publicKey || publicKey.length < 40) {
+        return res.status(400).json({ error: 'Clé publique invalide' });
+      }
+
+      const supabase = getSupabaseService();
+      await supabase.upsertUserPublicKey(userId, publicKey);
+
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('🔥 Erreur putPublicKey:', error);
+      res.status(500).json({ error: 'Erreur lors de l\'enregistrement de la clé publique' });
+    }
+  }
+
+  // 🔐 E2E : récupérer la clé publique d'un pair pour lui écrire
+  async getPublicKey(req: Request, res: Response) {
+    try {
+      const { id } = req.params;
+      if (!id) {
+        return res.status(400).json({ error: 'Identifiant utilisateur manquant' });
+      }
+
+      const supabase = getSupabaseService();
+      const publicKey = await supabase.getUserPublicKey(id);
+
+      res.json({ success: true, publicKey });
+    } catch (error: any) {
+      console.error('🔥 Erreur getPublicKey:', error);
+      res.status(500).json({ error: 'Erreur lors de la récupération de la clé publique' });
+    }
+  }
+
   // ✅ RÉCUPÉRER le profil utilisateur
   async getProfile(req: Request, res: Response) {
     try {

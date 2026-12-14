@@ -158,6 +158,43 @@ export class SupabaseService {
     }
   }
 
+  // 🔐 E2E : enregistrer la clé publique d'un appareil
+  async upsertUserPublicKey(userId: string, publicKey: string): Promise<boolean> {
+    try {
+      const { error } = await this.client
+        .from('user_public_keys')
+        .upsert([{
+          user_id: userId,
+          public_key: publicKey,
+          algorithm: 'ECDH-P256',
+          updated_at: new Date().toISOString()
+        }], { onConflict: 'user_id' });
+
+      if (error) throw error;
+      return true;
+    } catch (error: any) {
+      console.error('❌ Erreur enregistrement clé publique:', error);
+      throw error;
+    }
+  }
+
+  // 🔐 E2E : lire la clé publique d'un pair
+  async getUserPublicKey(userId: string): Promise<string | null> {
+    try {
+      const { data, error } = await this.client
+        .from('user_public_keys')
+        .select('public_key')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data?.public_key ?? null;
+    } catch (error: any) {
+      console.error('❌ Erreur lecture clé publique:', error);
+      throw error;
+    }
+  }
+
   // ✅ SAUVEGARDER un OTP
   async saveOTP(otpData: OTPData): Promise<boolean> {
     try {

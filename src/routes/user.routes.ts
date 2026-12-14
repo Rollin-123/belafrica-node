@@ -15,6 +15,8 @@ router.get('/profile', protect, userController.getProfile);
 router.put('/profile', protect, userController.updateProfile);
 router.put('/profile/avatar', protect, userController.updateAvatar);
 router.get('/community', protect, userController.getCommunityUsers);
+router.put('/profile/public-key', protect, userController.putPublicKey);
+router.get('/:id/public-key', protect, userController.getPublicKey);
 router.get('/:id', protect, userController.getUserById);
 
 export default router;
