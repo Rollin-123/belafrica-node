@@ -185,3 +185,32 @@ export const deleteMessage = async (req: Request, res: Response) => {
     res.status(200).json({ success: true, message: updated });
   } catch (error: any) { res.status(500).json({ success: false, error: error.message }); }
 };
+
+// Marque les messages d'une conversation comme lus par l'utilisateur courant
+export const markMessagesAsRead = async (req: Request, res: Response) => {
+  const userId = (req as any).user?.id;
+  const { conversationId } = req.params;
+  const messageIds: string[] | undefined = req.body?.messageIds;
+
+  if (!userId) return res.status(401).json({ success: false, error: 'Non autorisé' });
+
+  try {
+    let query: any = supabase
+      .from('messages')
+      .update({ is_read: true })
+      .eq('conversation_id', conversationId)
+      .neq('sender_id', userId);
+
+    if (Array.isArray(messageIds) && messageIds.length > 0) {
+      query = query.in('id', messageIds);
+    }
+
+    const { error } = await query;
+    if (error) throw error;
+
+    getIo().to(conversationId).emit('messagesRead', { conversationId, userId });
+    res.status(200).json({ success: true });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
